@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="甜心扫雷">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>甜心扫雷</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #fff1f2 0%, #fce7f3 50%, #fef3c7 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: #4c1d45;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 28px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(219, 39, 119, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #db2777;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      border: none;
+      background: #fce7f3;
+      color: #9d174d;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn.active {
+      background: #ec4899;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.35);
+    }
+
+    .status-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff1f2;
+      padding: 8px 14px;
+      border-radius: 16px;
+      font-weight: 700;
+      font-size: 14px;
+      color: #be185d;
+    }
+
+    .face-btn {
+      font-size: 24px;
+      background: #fff;
+      border: 2px solid #fbcfe8;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(244, 114, 182, 0.2);
+      transition: transform 0.15s ease;
+    }
+
+    .face-btn:active {
+      transform: scale(0.9);
+    }
+
+    .mode-switch {
+      display: flex;
+      background: #fce7f3;
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #9d174d;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: #ffffff;
+      color: #db2777;
+      box-shadow: 0 2px 8px rgba(219, 39, 119, 0.18);
+    }
+
+    .board-wrapper {
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 6px;
+      background: #fdf2f8;
+      border-radius: 18px;
+      border: 2px solid #fbcfe8;
+    }
+
+    .board {
+      display: grid;
+      gap: 4px;
+    }
+
+    .cell {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.12s ease;
+      background: linear-gradient(145deg, #fbcfe8, #f9a8d4);
+      box-shadow: 0 3px 0 #f472b6;
+      color: #831843;
+    }
+
+    .cell:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #f472b6;
+    }
+
+    .cell.revealed {
+      background: #ffffff;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
+      cursor: default;
+      transform: none;
+    }
+
+    .cell.mine {
+      background: #ffe4e6;
+      font-size: 18px;
+    }
+
+    .cell.mine.exploded {
+      background: #fb7185;
+      color: #fff;
+    }
+
+    .cell.flagged {
+      background: linear-gradient(145deg, #fde68a, #fcd34d);
+      box-shadow: 0 3px 0 #f59e0b;
+      font-size: 16px;
+    }
+
+    .n1 { color: #2563eb; }
+    .n2 { color: #16a34a; }
+    .n3 { color: #e11d48; }
+    .n4 { color: #7c3aed; }
+    .n5 { color: #b45309; }
+    .n6 { color: #0891b2; }
+    .n7 { color: #1f2937; }
+    .n8 { color: #db2777; }
+
+    .message {
+      font-size: 14px;
+      font-weight: 700;
+      color: #db2777;
+      min-height: 20px;
+      text-align: center;
+    }
+
+    .tip {
+      font-size: 12px;
+      color: #9d174d;
+      opacity: 0.75;
+      text-align: center;
+    }
+
+    @media (max-width: 400px) {
+      .card { padding: 14px; }
+      .cell { width: 32px; height: 32px; font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="title">💗 甜心扫雷</div>
+
+    <div class="controls">
+      <button class="btn active" data-diff="easy">简单 9×9</button>
+      <button class="btn" data-diff="medium">中等 12×12</button>
+      <button class="btn" data-diff="hard">挑战 15×15</button>
+    </div>
+
+    <div class="status-bar">
+      <div>💣 <span id="mine-count">10</span></div>
+      <button class="face-btn" id="reset-btn" title="重新开始">😊</button>
+      <div>⏱ <span id="timer">0</span>s</div>
+    </div>
+
+    <div class="mode-switch">
+      <button class="mode-btn active" id="mode-dig">👆 翻开</button>
+      <button class="mode-btn" id="mode-flag">🚩 插旗</button>
+    </div>
+
+    <div class="board-wrapper">
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="message" id="message">点任意一格开始吧，第一下绝对安全～</div>
+    <div class="tip">电脑可右键插旗 · 手机可切换上方「插旗」模式</div>
+  </div>
+
+  <script>
+    const DIFFS = {
+      easy: { rows: 9, cols: 9, mines: 10 },
+      medium: { rows: 12, cols: 12, mines: 24 },
+      hard: { rows: 15, cols: 15, mines: 40 }
+    };
+
+    let currentDiff = 'easy';
+    let rows = 9, cols = 9, totalMines = 10;
+    let board = [];
+    let gameOver = false;
+    let firstClick = true;
+    let flagMode = false;
+    let flagsUsed = 0;
+    let revealedCount = 0;
+    let timer = 0;
+    let timerId = null;
+
+    const boardEl = document.getElementById('board');
+    const mineCountEl = document.getElementById('mine-count');
+    const timerEl = document.getElementById('timer');
+    const resetBtn = document.getElementById('reset-btn');
+    const messageEl = document.getElementById('message');
+    const modeDigBtn = document.getElementById('mode-dig');
+    const modeFlagBtn = document.getElementById('mode-flag');
+
+    document.querySelectorAll('.btn[data-diff]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.btn[data-diff]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentDiff = btn.dataset.diff;
+        initGame();
+      });
+    });
+
+    resetBtn.addEventListener('click', initGame);
+
+    modeDigBtn.addEventListener('click', () => {
+      flagMode = false;
+      modeDigBtn.classList.add('active');
+      modeFlagBtn.classList.remove('active');
+    });
+
+    modeFlagBtn.addEventListener('click', () => {
+      flagMode = true;
+      modeFlagBtn.classList.add('active');
+      modeDigBtn.classList.remove('active');
+    });
+
+    function initGame() {
+      const cfg = DIFFS[currentDiff];
+      rows = cfg.rows;
+      cols = cfg.cols;
+      totalMines = cfg.mines;
+      board = [];
+      gameOver = false;
+      firstClick = true;
+      flagsUsed = 0;
+      revealedCount = 0;
+      timer = 0;
+      clearInterval(timerId);
+      timerId = null;
+
+      mineCountEl.textContent = totalMines;
+      timerEl.textContent = '0';
+      resetBtn.textContent = '😊';
+      messageEl.textContent = '点任意一格开始吧，第一下绝对安全～';
+
+      boardEl.style.gridTemplateColumns = `repeat(${cols}, 34px)`;
+      boardEl.innerHTML = '';
+
+      for (let r = 0; r < rows; r++) {
+        const row = [];
+        for (let c = 0; c < cols; c++) {
+          const el = document.createElement('div');
+          el.className = 'cell';
+          el.addEventListener('click', () => handleCellClick(r, c));
+          el.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            toggleFlag(r, c);
+          });
+          boardEl.appendChild(el);
+          row.push({ r, c, mine: false, revealed: false, flagged: false, count: 0, el });
+        }
+        board.push(row);
+      }
+    }
+
+    function placeMines(safeR, safeC) {
+      let placed = 0;
+      while (placed < totalMines) {
+        const r = Math.floor(Math.random() * rows);
+        const c = Math.floor(Math.random() * cols);
+        if (board[r][c].mine) continue;
+        if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+        board[r][c].mine = true;
+        placed++;
+      }
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (board[r][c].mine) continue;
+          let count = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && board[nr][nc].mine) {
+                count++;
+              }
+            }
+          }
+          board[r][c].count = count;
+        }
+      }
+    }
+
+    function startTimer() {
+      timerId = setInterval(() => {
+        timer++;
+        timerEl.textContent = timer;
+      }, 1000);
+    }
+
+    function handleCellClick(r, c) {
+      if (gameOver) return;
+      if (flagMode) {
+        toggleFlag(r, c);
+        return;
+      }
+      const cell = board[r][c];
+      if (cell.flagged || cell.revealed) return;
+
+      if (firstClick) {
+        firstClick = false;
+        placeMines(r, c);
+        startTimer();
+        messageEl.textContent = '小心哦，加油排雷～';
+      }
+
+      if (cell.mine) {
+        cell.el.classList.add('exploded');
+        revealAllMines();
+        gameOver = true;
+        clearInterval(timerId);
+        resetBtn.textContent = '🥺';
+        messageEl.textContent = '呀！踩到小炸弹啦，快找老公抱抱再来一局～';
+        return;
+      }
+
+      revealCell(r, c);
+      checkWin();
+    }
+
+    function toggleFlag(r, c) {
+      if (gameOver) return;
+      const cell = board[r][c];
+      if (cell.revealed) return;
+
+      cell.flagged = !cell.flagged;
+      if (cell.flagged) {
+        cell.el.classList.add('flagged');
+        cell.el.textContent = '🚩';
+        flagsUsed++;
+      } else {
+        cell.el.classList.remove('flagged');
+        cell.el.textContent = '';
+        flagsUsed--;
+      }
+      mineCountEl.textContent = totalMines - flagsUsed;
+    }
+
+    function revealCell(r, c) {
+      const cell = board[r][c];
+      if (cell.revealed || cell.flagged) return;
+      cell.revealed = true;
+      cell.el.classList.add('revealed');
+      revealedCount++;
+
+      if (cell.count > 0) {
+        cell.el.textContent = cell.count;
+        cell.el.classList.add('n' + cell.count);
+      } else {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nr = r + dr, nc = c + dc;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+              revealCell(nr, nc);
+            }
+          }
+        }
+      }
+    }
+
+    function revealAllMines() {
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cell = board[r][c];
+          if (cell.mine) {
+            cell.el.classList.add('revealed', 'mine');
+            cell.el.textContent = '💣';
+          }
+        }
+      }
+    }
+
+    function checkWin() {
+      if (revealedCount === rows * cols - totalMines) {
+        gameOver = true;
+        clearInterval(timerId);
+        resetBtn.textContent = '🥳';
+        messageEl.textContent = `哇！${timer} 秒通关！不愧是老公最聪明的小富婆～`;
+      }
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
